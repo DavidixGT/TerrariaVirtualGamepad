@@ -10,6 +10,7 @@ namespace DavVirtualGamePad.UI
         public PointerElement CustomPointer;
         
         private bool _showPointer = false;
+        private Vector2 _currentVisualPosition = Vector2.Zero; // Cleanly grouped at the top with class variables
 
         public override void OnInitialize()
         {
@@ -36,51 +37,45 @@ namespace DavVirtualGamePad.UI
             _showPointer = true;
         }
 
-        private void HandleGamepadReleased()
-        {
-            _showPointer = false;
-            CustomPointer.Left.Set(-9999f, 0f);
-            CustomPointer.Top.Set(-9999f, 0f);
-            CustomPointer.Recalculate();
-        }
-
         public override void Update(GameTime gameTime)
         {
             base.Update(gameTime);
 
             if (!_showPointer) return;
 
-            // 1. Get the screen space layout properties of the main joystick background
             CalculatedStyle padDimensions = GamepadButtonElement.GetDimensions();
 
-            // 2. Locate the absolute center pixel coordinate of your Virtual Pad
+            // Locate the true pixel center point of your Virtual Pad background
             float padCenterX = padDimensions.X + (padDimensions.Width / 2f);
             float padCenterY = padDimensions.Y + (padDimensions.Height / 2f);
+            Vector2 padCenter = new Vector2(padCenterX, padCenterY);
 
-            // 3. TRAVEL DISTANCE: Define how many pixels out the knob should float from the center
-            // Since your pad is 100x100, 35 pixels keeps the pointer perfectly inside the rim.
-            float travelDistance = 35f;
+            // 1. CALCULATE TARGET DESTINATION
+            // Determine exactly where the pointer wants to be based on your new dynamic offset vector.
+            Vector2 targetPosition = padCenter + (VirtualPad.ThumbstickOffset * 0.7f);
 
-            // 4. MULTIPLY BY THE DIRECTION VECTOR: 
-            // If AimDirection is tracking an active drag outside the dead-zone...
-            if (VirtualPad.IsBeingHeld)
+            // 2. INITIALIZE VECTOR ON FIRST TAP
+            if (_currentVisualPosition == Vector2.Zero)
             {
-                // Push the pointer out along the calculated angle multipliers
-                float knobX = padCenterX + (VirtualPad.AimDirection.X * travelDistance);
-                float knobY = padCenterY + (VirtualPad.AimDirection.Y * travelDistance);
-
-                // Apply screen positions (assuming a 32x32 pixel pointer sprite, subtract 16 to center it)
-                CustomPointer.Left.Set(knobX - 16f, 0f);
-                CustomPointer.Top.Set(knobY - 16f, 0f);
-            }
-            else
-            {
-                // If clicking inside the dead zone, drop the knob perfectly dead-center on the pad
-                CustomPointer.Left.Set(padCenterX - 16f, 0f);
-                CustomPointer.Top.Set(padCenterY - 16f, 0f);
+                _currentVisualPosition = targetPosition;
             }
 
-            // 5. Force UI scale layout configurations to apply
+            // 3. SMOOTH GLIDE ROUTINE (Linear Interpolation)
+            _currentVisualPosition = Vector2.Lerp(_currentVisualPosition, targetPosition, 0.25f);
+
+            // 4. APPLY RENDER LAYOUT OFFSETS (Assumes 32x32 pointer asset size)
+            CustomPointer.Left.Set(_currentVisualPosition.X - 16f, 0f);
+            CustomPointer.Top.Set(_currentVisualPosition.Y - 16f, 0f);
+
+            CustomPointer.Recalculate();
+        }
+
+        private void HandleGamepadReleased()
+        {
+            _showPointer = false;
+            _currentVisualPosition = Vector2.Zero; // Reset smooth tracker state
+            CustomPointer.Left.Set(-9999f, 0f);
+            CustomPointer.Top.Set(-9999f, 0f);
             CustomPointer.Recalculate();
         }
     }

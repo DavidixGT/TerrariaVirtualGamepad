@@ -4,8 +4,6 @@ using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input; 
 using ReLogic.Content;
 using Terraria;
-using Terraria.Chat;
-using Terraria.Localization;
 using Terraria.ModLoader;
 using Terraria.UI;
 
@@ -19,9 +17,9 @@ namespace DavVirtualGamePad.UI
         public event Action OnGamepadPressed;
         public event Action OnGamepadReleased;
 
-        // The data bridge variables read by GamepadPlayer.cs
         public static bool IsBeingHeld = false;
         public static Vector2 AimDirection = Vector2.Zero;
+        public static Vector2 ThumbstickOffset = Vector2.Zero;
 
         public VirtualPad()
         {
@@ -30,18 +28,7 @@ namespace DavVirtualGamePad.UI
             Height.Set(200f, 0f);
         }
 
-        public override void LeftMouseDown(UIMouseEvent evt)
-        {
-            base.LeftMouseDown(evt);
-            
-            if (!IsPressed)
-            {
-                IsPressed = true;
-                Main.blockMouse = true; 
-                Terraria.Audio.SoundEngine.PlaySound(Terraria.ID.SoundID.MenuTick);
-                OnGamepadPressed?.Invoke();
-            }
-        }
+        // REMOVED LeftMouseDown COMPLETELY TO FIX THE TIMING BUG!
 
         public override void Update(GameTime gameTime)
         {
@@ -49,6 +36,22 @@ namespace DavVirtualGamePad.UI
 
             MouseState rawMouseState = Mouse.GetState();
 
+            // 1. GET CURRENT BOUNDS ON SCREEN
+            CalculatedStyle dimensions = GetDimensions();
+            bool isMouseOverPad = Main.mouseX >= dimensions.X && 
+                                  Main.mouseX <= dimensions.X + dimensions.Width && 
+                                  Main.mouseY >= dimensions.Y && 
+                                  Main.mouseY <= dimensions.Y + dimensions.Height;
+
+            // 2. HARDWARE TRIGGER: Catch the click instantly on frame 1 if it's over the pad
+            if (!IsPressed && isMouseOverPad && rawMouseState.LeftButton == ButtonState.Pressed)
+            {
+                IsPressed = true;
+                Terraria.Audio.SoundEngine.PlaySound(Terraria.ID.SoundID.MenuTick);
+                OnGamepadPressed?.Invoke();
+            }
+
+            // 3. BULLETPROOF HARDWARE RELEASE KILL-SWITCH
             if (IsPressed && rawMouseState.LeftButton != ButtonState.Pressed)
             {
                 IsPressed = false;
@@ -63,26 +66,27 @@ namespace DavVirtualGamePad.UI
                 return;
             }
 
-            // Blocks background block placements and tile breaking behind the UI panel canvas
             Main.blockMouse = true;
 
-            CalculatedStyle dimensions = GetDimensions();
-            
+            // 4. CALCULATE ANALOG DIRECTIONS BEFORE ENGINES SINK THE DATA
             float relativeX = Main.mouseX - dimensions.X - (dimensions.Width / 2f);
             float relativeY = Main.mouseY - dimensions.Y - (dimensions.Height / 2f);
 
             float distance = (float)Math.Sqrt(relativeX * relativeX + relativeY * relativeY);
 
-            // Inside the dead zone, treat it as not being held down
             if (distance < 15f)
             {
                 IsBeingHeld = false;
+                ThumbstickOffset = Vector2.Zero;
                 return;
             }
 
-            // UPDATED CORE LOGIC: Pass data smoothly to GamepadPlayer.cs
             IsBeingHeld = true;
             AimDirection = new Vector2(relativeX / distance, relativeY / distance);
+
+            float maxRadius = 50f;
+            float currentClamp = Math.Min(distance, maxRadius);
+            ThumbstickOffset = AimDirection * currentClamp;
         }
 
         protected override void DrawSelf(SpriteBatch spriteBatch)
@@ -90,7 +94,6 @@ namespace DavVirtualGamePad.UI
             base.DrawSelf(spriteBatch);
             CalculatedStyle dimensions = GetDimensions();
             Rectangle targetRectangle = dimensions.ToRectangle();
-            
             Color buttonColor = IsPressed ? Color.Gray : Color.White;
             spriteBatch.Draw(_myTexture.Value, targetRectangle, buttonColor);
         }
