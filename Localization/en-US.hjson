@@ -1,0 +1,20 @@
+Mods: {
+	DavVirtualGamePad: {
+		Configs: {
+			PadConfig: {
+				Headers.GamepadSettings: Gamepad Position Settings
+				DisplayName: Pad Config
+
+				PadLeftOffset: {
+					Label: Pad Horizontal Offset (Left)
+					Tooltip: Distance in pixels from the right anchor edge of your screen.
+				}
+
+				PadTopOffset: {
+					Label: Pad Vertical Offset (Top)
+					Tooltip: Distance in pixels from the bottom anchor edge of your screen.
+				}
+			}
+		}
+	}
+}
