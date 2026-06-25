@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("DavVirtualGamePad")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+c3f015598c7286c83f6e1191f7e3339b1a52ccc2")]
 [assembly: System.Reflection.AssemblyProductAttribute("DavVirtualGamePad")]
 [assembly: System.Reflection.AssemblyTitleAttribute("DavVirtualGamePad")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
