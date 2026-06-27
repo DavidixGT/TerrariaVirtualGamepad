@@ -7,7 +7,6 @@ namespace DavVirtualGamePad
     {
         public override ConfigScope Mode => ConfigScope.ClientSide;
 
-        // FIX: Removed the raw string spaces from Header to satisfy the tModLoader translation engine rules.
         [Header("$Mods.DavVirtualGamePad.Configs.PadConfig.Headers.GamepadSettings")]
 
         [Label("Pad Horizontal Offset (Left)")]
@@ -15,7 +14,7 @@ namespace DavVirtualGamePad
         [Range(-2000f, 0f)]
         [Increment(1f)] 
         [Slider]        
-        [DefaultValue(-700f)]
+        [DefaultValue(-600f)]
         public float PadLeftOffset;
 
         [Label("Pad Vertical Offset (Top)")]
@@ -25,5 +24,14 @@ namespace DavVirtualGamePad
         [Slider]
         [DefaultValue(-400f)]
         public float PadTopOffset;
+
+        // --- NEW SCALE PROPERTY CONFIGURATION ---
+        [Label("Pad Visual Scale")]
+        [Tooltip("Adjust the sizing factor of your virtual pad (1.0 is standard 100% size).")]
+        [Range(0.5f, 10.0f)]
+        [Increment(0.05f)] // Changes smoothly by 5% increments
+        [Slider]
+        [DefaultValue(1.0f)]
+        public float PadScale;
     }
 }

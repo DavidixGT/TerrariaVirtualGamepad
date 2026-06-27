@@ -84,8 +84,9 @@ namespace DavVirtualGamePad.UI
             IsBeingHeld = true;
             AimDirection = new Vector2(relativeX / distance, relativeY / distance);
 
-            float maxRadius = 50f;
+            float maxRadius = dimensions.Width / 2f; 
             float currentClamp = Math.Min(distance, maxRadius);
+            
             ThumbstickOffset = AimDirection * currentClamp;
         }
 

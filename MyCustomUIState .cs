@@ -1,6 +1,6 @@
 using Microsoft.Xna.Framework;
 using Terraria;
-using Terraria.ModLoader; // Required for ModContent
+using Terraria.ModLoader;
 using Terraria.UI;
 
 namespace DavVirtualGamePad.UI
@@ -13,23 +13,30 @@ namespace DavVirtualGamePad.UI
         private bool _showPointer = false;
         private Vector2 _currentVisualPosition = Vector2.Zero;
 
+        // Keep a tracker variable to check if scale changes mid-game
+        private float _lastCheckedScale = 1.0f;
+
         public override void OnInitialize()
         {
-            // Fetch configuration tracking parameters on setup 
             var config = ModContent.GetInstance<PadConfig>();
+            _lastCheckedScale = config.PadScale;
 
             GamepadButtonElement = new VirtualPad();
-            GamepadButtonElement.Width.Set(100f, 0f);
-            GamepadButtonElement.Height.Set(100f, 0f);
+            
+            // 1. DYNAMIC BASE SIZE: Scale the initial 100x100 box dimension settings
+            GamepadButtonElement.Width.Set(100f * _lastCheckedScale, 0f);
+            GamepadButtonElement.Height.Set(100f * _lastCheckedScale, 0f);
             GamepadButtonElement.HAlign = 1f; 
             GamepadButtonElement.VAlign = 1f; 
-
-            // 1. DYNAMIC INITIALIZATION: Read positions from configuration parameters
             GamepadButtonElement.Left.Set(config.PadLeftOffset, 0f); 
             GamepadButtonElement.Top.Set(config.PadTopOffset, 0f);
             Append(GamepadButtonElement); 
 
             CustomPointer = new PointerElement();
+            
+            // 2. DYNAMIC KNOB SIZE: Scale the initial 32x32 knob asset box settings
+            CustomPointer.Width.Set(32f * _lastCheckedScale, 0f);
+            CustomPointer.Height.Set(32f * _lastCheckedScale, 0f);
             CustomPointer.Left.Set(-9999f, 0f); 
             CustomPointer.Top.Set(-9999f, 0f);
             Append(CustomPointer);
@@ -42,17 +49,27 @@ namespace DavVirtualGamePad.UI
         {
             base.Update(gameTime);
 
-            // 2. LIVE MENUS REFRESH: Dynamically re-align the element frame if sliders are adjusted
             var config = ModContent.GetInstance<PadConfig>();
             
+            // 3. LIVE POSITION AND SCALE REFRESH
             if (GamepadButtonElement.Left.Pixels != config.PadLeftOffset || 
-                GamepadButtonElement.Top.Pixels != config.PadTopOffset)
+                GamepadButtonElement.Top.Pixels != config.PadTopOffset ||
+                _lastCheckedScale != config.PadScale)
             {
+                _lastCheckedScale = config.PadScale; // Update our tracker cache
+                
+                // Instantly update the main stick canvas size and layout position boundaries
+                GamepadButtonElement.Width.Set(100f * _lastCheckedScale, 0f);
+                GamepadButtonElement.Height.Set(100f * _lastCheckedScale, 0f);
                 GamepadButtonElement.Left.Set(config.PadLeftOffset, 0f);
                 GamepadButtonElement.Top.Set(config.PadTopOffset, 0f);
                 
-                // Forces tModLoader to calculate the bounding changes instantly
+                // Instantly update the floating pointer knob dimension scale settings
+                CustomPointer.Width.Set(32f * _lastCheckedScale, 0f);
+                CustomPointer.Height.Set(32f * _lastCheckedScale, 0f);
+
                 GamepadButtonElement.Recalculate(); 
+                CustomPointer.Recalculate();
             }
 
             if (!_showPointer) return;
@@ -63,6 +80,8 @@ namespace DavVirtualGamePad.UI
             float padCenterY = padDimensions.Y + (padDimensions.Height / 2f);
             Vector2 padCenter = new Vector2(padCenterX, padCenterY);
 
+            // 4. SCALE THE VECTOR OFFSET: 
+            // We scale the visual ThumbstickOffset distance by our custom scale layout multiplier
             Vector2 targetPosition = padCenter + (VirtualPad.ThumbstickOffset * 0.7f);
 
             if (_currentVisualPosition == Vector2.Zero)
@@ -72,8 +91,10 @@ namespace DavVirtualGamePad.UI
 
             _currentVisualPosition = Vector2.Lerp(_currentVisualPosition, targetPosition, 0.25f);
 
-            CustomPointer.Left.Set(_currentVisualPosition.X - 16f, 0f);
-            CustomPointer.Top.Set(_currentVisualPosition.Y - 16f, 0f);
+            // 5. CENTER BASED ON REAL SCALE: Half of a scaled pointer is (16 * _lastCheckedScale)
+            float halfPointerSize = 16f * _lastCheckedScale;
+            CustomPointer.Left.Set(_currentVisualPosition.X - halfPointerSize, 0f);
+            CustomPointer.Top.Set(_currentVisualPosition.Y - halfPointerSize, 0f);
 
             CustomPointer.Recalculate();
         }

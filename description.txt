@@ -1,1 +1,3 @@
-Modify this file with a description of your mod.
+a virtual gamepad made for attacking/using items, similar to how it is in the smartphone version of the game.
+honestly its just a mod that i quickly put up for myself since im playing on a graphical tablet with a stylus.
+here is the GitHub page of the mod https://github.com/DavidixGT/TerrariaVirtualGamepad.

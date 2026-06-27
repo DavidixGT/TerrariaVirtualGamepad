@@ -14,6 +14,11 @@ Mods: {
 					Label: Pad Vertical Offset (Top)
 					Tooltip: Distance in pixels from the bottom anchor edge of your screen.
 				}
+
+				PadScale: {
+					Label: Pad Visual Scale
+					Tooltip: Adjust the sizing factor of your virtual pad (1.0 is standard 100% size).
+				}
 			}
 		}
 	}
