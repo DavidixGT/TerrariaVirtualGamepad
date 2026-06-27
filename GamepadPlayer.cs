@@ -1,7 +1,7 @@
 using Microsoft.Xna.Framework;
 using System;
 using Terraria;
-using Terraria.DataStructures; // Required for PlayerDrawSet
+using Terraria.DataStructures;
 using Terraria.ModLoader;
 using DavVirtualGamePad.UI;
 
@@ -9,10 +9,31 @@ namespace DavVirtualGamePad
 {
     public class GamepadPlayer : ModPlayer
     {
-        // 1. TIMING SYNC HOOK: Corrects mouse tracking coordinates early in the pipeline
+        private bool _isChannelingWithPad = false;
+
+        // COMBINED EVALUATION HOOK: Tracks if the pad is held OR if a channel weapon throw is resolving
+        private bool ShouldOverrideAim()
+        {
+            if (Player.dead || Main.gameMenu) return false;
+
+            // Automatically catch channel state while weapon animations are running
+            if (VirtualPad.IsBeingHeld && Player.HeldItem.channel)
+            {
+                _isChannelingWithPad = true;
+            }
+
+            // Stop tracking the moment the character item use timer returns to rest
+            if (_isChannelingWithPad && Player.itemAnimation == 0 && !VirtualPad.IsBeingHeld)
+            {
+                _isChannelingWithPad = false;
+            }
+
+            return VirtualPad.IsBeingHeld || _isChannelingWithPad;
+        }
+
         public override void PreUpdate()
         {
-            if (Player.dead || !VirtualPad.IsBeingHeld || Main.gameMenu) return;
+            if (!ShouldOverrideAim()) return;
 
             Vector2 screenPlayerCenter = Player.Center - Main.screenPosition;
             Vector2 targetScreenPos = screenPlayerCenter + (VirtualPad.AimDirection * 200f);
@@ -21,36 +42,35 @@ namespace DavVirtualGamePad
             Main.mouseY = (int)targetScreenPos.Y;
         }
 
-        // FIX: Replaced the nonexistent PreItemUse method with ModifyWeaponDamage.
-        // This hook executes at the exact millisecond any item weapon calculation triggers,
-        // locking your tool/weapon asset directions flawlessly onto your pad.
         public override void ModifyWeaponDamage(Item item, ref StatModifier damage)
         {
-            if (!Player.dead && VirtualPad.IsBeingHeld && !Main.gameMenu)
+            if (ShouldOverrideAim())
             {
                 int targetDir = VirtualPad.AimDirection.X > 0f ? 1 : -1;
                 Player.direction = targetDir;
             }
         }
 
-        // 2. RENDER OVERRIDE: Locks the character visual sprite to prevent back-and-forth shaking
         public override void ModifyDrawInfo(ref PlayerDrawSet drawInfo)
         {
-            if (Player.dead || !VirtualPad.IsBeingHeld || Main.gameMenu) return;
+            if (!ShouldOverrideAim()) return;
 
             int targetDir = VirtualPad.AimDirection.X > 0f ? 1 : -1;
-
             Player.direction = targetDir;
             drawInfo.drawPlayer.direction = targetDir;
         }
 
-        // 3. INPUT CONFIGURATION: Keeps walking keys active while forcing weapon usage
         public override void SetControls()
         {
-            if (Player.dead || !VirtualPad.IsBeingHeld || Main.gameMenu) return;
+            if (!ShouldOverrideAim()) return;
 
-            // Leaves keyboard A and D completely untouched for 100% natural walking physics
-            Player.controlUseItem = true;
+            // Only force attacks while the stick is actively clicked down.
+            // When let go, controlUseItem goes false (releasing the mace) 
+            // but our aim vectors stay locked on target.
+            if (VirtualPad.IsBeingHeld)
+            {
+                Player.controlUseItem = true;
+            }
 
             int targetDir = VirtualPad.AimDirection.X > 0f ? 1 : -1;
             Player.direction = targetDir;
@@ -65,10 +85,9 @@ namespace DavVirtualGamePad
             Main.mouseY = (int)targetScreenPos.Y;
         }
 
-        // 4. TICK INTERCEPTION: Stabilizes fast multi-hit weapons and projectile channels
         public override bool PreItemCheck()
         {
-            if (!Player.dead && VirtualPad.IsBeingHeld && !Main.gameMenu)
+            if (ShouldOverrideAim())
             {
                 int targetDir = VirtualPad.AimDirection.X > 0f ? 1 : -1;
                 Player.direction = targetDir;

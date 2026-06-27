@@ -28,22 +28,18 @@ namespace DavVirtualGamePad.UI
             Height.Set(200f, 0f);
         }
 
-        // REMOVED LeftMouseDown COMPLETELY TO FIX THE TIMING BUG!
-
         public override void Update(GameTime gameTime)
         {
             base.Update(gameTime);
 
             MouseState rawMouseState = Mouse.GetState();
-
-            // 1. GET CURRENT BOUNDS ON SCREEN
             CalculatedStyle dimensions = GetDimensions();
+
             bool isMouseOverPad = Main.mouseX >= dimensions.X && 
                                   Main.mouseX <= dimensions.X + dimensions.Width && 
                                   Main.mouseY >= dimensions.Y && 
                                   Main.mouseY <= dimensions.Y + dimensions.Height;
 
-            // 2. HARDWARE TRIGGER: Catch the click instantly on frame 1 if it's over the pad
             if (!IsPressed && isMouseOverPad && rawMouseState.LeftButton == ButtonState.Pressed)
             {
                 IsPressed = true;
@@ -51,11 +47,10 @@ namespace DavVirtualGamePad.UI
                 OnGamepadPressed?.Invoke();
             }
 
-            // 3. BULLETPROOF HARDWARE RELEASE KILL-SWITCH
             if (IsPressed && rawMouseState.LeftButton != ButtonState.Pressed)
             {
                 IsPressed = false;
-                IsBeingHeld = false; 
+                IsBeingHeld = false; // Let go immediately, ModPlayer handles channel tracking
                 OnGamepadReleased?.Invoke();
                 return; 
             }
@@ -68,10 +63,8 @@ namespace DavVirtualGamePad.UI
 
             Main.blockMouse = true;
 
-            // 4. CALCULATE ANALOG DIRECTIONS BEFORE ENGINES SINK THE DATA
             float relativeX = Main.mouseX - dimensions.X - (dimensions.Width / 2f);
             float relativeY = Main.mouseY - dimensions.Y - (dimensions.Height / 2f);
-
             float distance = (float)Math.Sqrt(relativeX * relativeX + relativeY * relativeY);
 
             if (distance < 15f)
@@ -84,9 +77,8 @@ namespace DavVirtualGamePad.UI
             IsBeingHeld = true;
             AimDirection = new Vector2(relativeX / distance, relativeY / distance);
 
-            float maxRadius = dimensions.Width / 2f; 
+            float maxRadius = dimensions.Width / 2f;
             float currentClamp = Math.Min(distance, maxRadius);
-            
             ThumbstickOffset = AimDirection * currentClamp;
         }
 
